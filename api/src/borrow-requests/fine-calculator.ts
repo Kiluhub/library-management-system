@@ -1,20 +1,16 @@
 export function calculateFine(
   dueDate: Date,
   returnDate: Date,
-  ratePerDay: number,
+  ratePerDay = 10,
 ): number {
-  const millisecondsPerDay = 1000 * 60 * 60 * 24
+  const millisecondsPerDay = 1000 * 60 * 60 * 24;
 
-  const overdueMilliseconds =
-    returnDate.getTime() - dueDate.getTime()
+  const daysLate = Math.max(
+    0,
+    Math.ceil(
+      (returnDate.getTime() - dueDate.getTime()) / millisecondsPerDay,
+    ),
+  );
 
-  if (overdueMilliseconds <= 0) {
-    return 0
-  }
-
-  const overdueDays = Math.ceil(
-    overdueMilliseconds / millisecondsPerDay,
-  )
-
-  return overdueDays * ratePerDay
+  return daysLate * ratePerDay;
 }

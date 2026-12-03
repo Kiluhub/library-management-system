@@ -15,23 +15,23 @@ enum Role {
 enum BorrowStatus {
   REQUESTED
   APPROVED
-  REJECTED
   BORROWED
   RETURNED
+  OVERDUE
+  CANCELLED
 }
 
 enum BookingStatus {
-  PENDING
   CONFIRMED
   CANCELLED
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String @id @default(uuid()) @db.Uuid
   name         String
-  email        String   @unique
+  email        String @unique
   passwordHash String
-  role         Role     @default(PATRON)
+  role         Role   @default(PATRON)
 
   reviews        Review[]
   borrowRequests BorrowRequest[]
@@ -42,8 +42,8 @@ model User {
 }
 
 model Genre {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String   @unique
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String  @unique
   description String?
   books       Book[]
 
@@ -52,14 +52,14 @@ model Genre {
 }
 
 model Book {
-  id            String   @id @default(uuid()) @db.Uuid
-  title         String
-  author        String
-  totalCopies   Int      @default(1)
-  reviews       Review[]
+  id             String          @id @default(uuid()) @db.Uuid
+  title          String
+  author         String
+  totalCopies    Int             @default(1)
+  reviews        Review[]
   borrowRequests BorrowRequest[]
 
-  isbn          String?  @unique
+  isbn          String? @unique
   description   String?
   publishedYear Int?
 
@@ -85,15 +85,17 @@ model Review {
 }
 
 model BorrowRequest {
-  id        String       @id @default(uuid()) @db.Uuid
-  userId    String       @db.Uuid
-  bookId    String       @db.Uuid
-  status    BorrowStatus @default(REQUESTED)
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  bookId     String       @db.Uuid
+  bookTitle  String
+  bookAuthor String
+  status     BorrowStatus @default(REQUESTED)
 
-  requestedAt DateTime @default(now())
+  requestDate DateTime  @default(now()) @map("requestedAt")
   dueDate     DateTime?
-  returnedAt  DateTime?
-  fineAmount  Float    @default(0)
+  returnDate  DateTime? @map("returnedAt")
+  fineAmount  Float     @default(0)
 
   user User @relation(fields: [userId], references: [id])
   book Book @relation(fields: [bookId], references: [id])
@@ -107,21 +109,22 @@ model BorrowRequest {
 }
 
 model Space {
-  id        String @id @default(uuid()) @db.Uuid
-  name      String @unique
-  bookings  Booking[]
+  id       String    @id @default(uuid()) @db.Uuid
+  name     String    @unique
+  capacity Int       @default(1)
+  bookings Booking[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Booking {
-  id        String        @id @default(uuid()) @db.Uuid
-  userId    String        @db.Uuid
-  spaceId   String        @db.Uuid
-  startAt   DateTime
-  endAt     DateTime
-  status    BookingStatus @default(PENDING)
+  id      String        @id @default(uuid()) @db.Uuid
+  userId  String        @db.Uuid
+  spaceId String        @db.Uuid
+  startAt DateTime
+  endAt   DateTime
+  status  BookingStatus @default(CONFIRMED)
 
   user  User  @relation(fields: [userId], references: [id])
   space Space @relation(fields: [spaceId], references: [id])

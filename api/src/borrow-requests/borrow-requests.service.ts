@@ -1,8 +1,10 @@
+
 import {
   Injectable,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { BorrowStatus } from '@prisma/client';
 import { calculateFine } from './fine-calculator';
@@ -25,12 +27,22 @@ export class BorrowRequestsService {
     }
 
     return this.prisma.$transaction(
-      uniqueBookIds.map((bookId) =>
-        this.prisma.borrowRequest.create({
-          data: { userId, bookId },
+      uniqueBookIds.map((bookId) => {
+        const book = books.find((item) => item.id === bookId)!;
+
+        return this.prisma.borrowRequest.create({
+          data: {
+            userId,
+            bookId,
+            bookTitle: book.title,
+            bookAuthor: book.author,
+            dueDate: new Date(
+              Date.now() + 14 * 24 * 60 * 60 * 1000,
+            ),
+          },
           include: { book: true },
-        }),
-      ),
+        });
+      }),
     );
   }
 
@@ -44,7 +56,11 @@ export class BorrowRequestsService {
     });
   }
 
-  async updateStatus(id: string, status: BorrowStatus, dueDate?: string) {
+  async updateStatus(
+    id: string,
+    status: BorrowStatus,
+    dueDate?: string,
+  ) {
     const request = await this.prisma.borrowRequest.findUnique({
       where: { id },
     });
@@ -60,17 +76,24 @@ export class BorrowRequestsService {
     const data: {
       status: BorrowStatus;
       dueDate?: Date;
-      returnedAt?: Date;
+      returnDate?: Date;
       fineAmount?: number;
     } = { status };
 
     if (dueDate) {
-      data.dueDate = new Date(dueDate);
+      const parsedDueDate = new Date(dueDate);
+
+      if (Number.isNaN(parsedDueDate.getTime())) {
+        throw new BadRequestException('Invalid due date');
+      }
+
+      data.dueDate = parsedDueDate;
     }
 
     if (status === BorrowStatus.RETURNED) {
       const returnDate = new Date();
-      data.returnedAt = returnDate;
+
+      data.returnDate = returnDate;
 
       if (request.dueDate) {
         data.fineAmount = calculateFine(
@@ -84,7 +107,10 @@ export class BorrowRequestsService {
     return this.prisma.borrowRequest.update({
       where: { id },
       data,
-      include: { book: true, user: true },
+      include: {
+        book: true,
+        user: true,
+      },
     });
   }
 }
