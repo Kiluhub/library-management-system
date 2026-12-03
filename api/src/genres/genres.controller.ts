@@ -1,3 +1,4 @@
+
 import {
   Controller,
   Get,
@@ -6,36 +7,41 @@ import {
   Param,
   Patch,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
 
 import { GenresService } from './genres.service';
 import { CreateGenreDto } from './dto/create-genre.dto';
 import { UpdateGenreDto } from './dto/update-genre.dto';
 
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+
 @Controller('genres')
 export class GenresController {
   constructor(private readonly genresService: GenresService) {}
 
-  // POST /genres
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('LIBRARIAN')
   create(@Body() createGenreDto: CreateGenreDto) {
     return this.genresService.create(createGenreDto);
   }
 
-  // GET /genres
   @Get()
   findAll() {
     return this.genresService.findAll();
   }
 
-  // GET /genres/:id
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.genresService.findOne(id);
   }
 
-  // PATCH /genres/:id
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('LIBRARIAN')
   update(
     @Param('id') id: string,
     @Body() updateGenreDto: UpdateGenreDto,
@@ -43,8 +49,9 @@ export class GenresController {
     return this.genresService.update(id, updateGenreDto);
   }
 
-  // DELETE /genres/:id
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('LIBRARIAN')
   remove(@Param('id') id: string) {
     return this.genresService.remove(id);
   }
